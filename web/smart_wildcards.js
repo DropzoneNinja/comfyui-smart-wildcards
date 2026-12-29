@@ -329,23 +329,17 @@ function initSmartWildcardsNode(node) {
   node.setSize([Math.max(node.size[0], MIN_NODE_WIDTH), Math.max(node.size[1], MIN_NODE_HEIGHT)]);
 
   // The host positions this widget's DOM wrapper using
-  // `(tableWidget.width ?? node.width) - margin*2` every frame. Once
-  // something assigns tableWidget.width a concrete number, the node's
-  // *live* width is never consulted again, even while manually dragging
-  // the node's resize handle -- which is exactly the frozen-width bug
-  // observed in production. Forcing it to the node's real width on every
-  // resize keeps it from ever going stale, regardless of what pinned it.
-  const syncTableWidgetWidth = () => {
-    tableWidget.width = node.size[0];
-  };
-  syncTableWidgetWidth();
-
-  const onResizeBeforeFix = node.onResize;
-  node.onResize = function () {
-    const result = onResizeBeforeFix ? onResizeBeforeFix.apply(this, arguments) : undefined;
-    syncTableWidgetWidth();
-    return result;
-  };
+  // `(tableWidget.width ?? node.width) - margin*2` every frame, so any
+  // concrete number stored in tableWidget.width goes stale as soon as the
+  // node changes size. Syncing it from node.onResize is not enough: loading
+  // a workflow assigns node.size directly, without calling onResize. Make
+  // width a live view of the node's width instead, ignoring host writes.
+  Object.defineProperty(tableWidget, "width", {
+    configurable: true,
+    enumerable: true,
+    get: () => node.size[0],
+    set: () => {},
+  });
 
   loadFiles();
 }
