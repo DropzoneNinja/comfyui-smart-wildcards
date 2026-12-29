@@ -143,6 +143,10 @@ Implemented in [web/entry_picker.js](web/entry_picker.js).
 | 23 | Works in the Docker environment with the root mounted | ❌ **Not verified** — no Docker environment was available during development (this machine's root filesystem is read-only and couldn't host `/basedir` at all); the code has no Docker-specific logic, it just reads a fixed filesystem path, but this is genuinely unconfirmed in an actual container |
 | 24 | No ComfyUI core files modified | ✅ Confirmed via a clean `git status` in the live ComfyUI checkout |
 
+## Post-v1 additions
+
+- [x] `__path/name__` references inside entries (PROJECT.md §6, DESIGN.md §6.1), unit-tested in `tests/test_expand.py`; not yet run in a live ComfyUI
+
 ## Stretch / explicitly deferred (not required for v1)
 
 - [ ] Optional `SMART_WILDCARDS_ROOT` env var override, documented, default unchanged (DESIGN.md §13)

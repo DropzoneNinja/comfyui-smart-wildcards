@@ -11,16 +11,18 @@ from pathlib import Path
 
 if __package__:
     from .entries import read_entries
+    from .expand import expand_references
     from .prompt import assemble_prompt, compute_order
     from .scanner import flatten_files, scan_wildcards
-    from .selection import resolve_selection
+    from .selection import pick_random_entry, resolve_selection
     from .state import DEFAULT_STATE_JSON, parse_state
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from entries import read_entries
+    from expand import expand_references
     from prompt import assemble_prompt, compute_order
     from scanner import flatten_files, scan_wildcards
-    from selection import resolve_selection
+    from selection import pick_random_entry, resolve_selection
     from state import DEFAULT_STATE_JSON, parse_state
 
 WILDCARD_ROOT = Path("/basedir/wildcards")
@@ -57,6 +59,21 @@ class SmartWildcards:
         parts: list[str] = []
         warnings: list[str] = []
 
+        def warn(message: str) -> None:
+            if message not in warnings:
+                warnings.append(message)
+
+        def pick_reference(ref_path: str, key: str) -> str | None:
+            # Only files found by the scan are eligible, which is what keeps
+            # references (e.g. "__../../etc/x__") inside the wildcard root.
+            if ref_path not in files_by_path:
+                return None
+            try:
+                ref_entries = read_entries(WILDCARD_ROOT / ref_path)
+            except (OSError, UnicodeDecodeError):
+                return None
+            return pick_random_entry(seed, key, ref_entries) if ref_entries else None
+
         # `order` only contains relpaths that exist in the live scan -- any
         # enabled file the saved state refers to that no longer exists on
         # disk has to be caught separately.
@@ -85,10 +102,10 @@ class SmartWildcards:
 
             value = resolve_selection(fstate, state["randomEnabled"], file_entries, seed, relpath)
             if value is not None:
-                parts.append(value)
+                parts.append(expand_references(value, relpath, pick_reference, warn))
 
         prompt = assemble_prompt(parts)
-        status_text = "; ".join(warnings) if warnings else f"{len(parts)} file(s) contributed"
+        status_text = "; ".join(warnings) if warnings else f"{sum(1 for p in parts if p)} file(s) contributed"
         return {"ui": {"text": (status_text,)}, "result": (prompt,)}
 
 

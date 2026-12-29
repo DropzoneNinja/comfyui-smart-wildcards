@@ -344,8 +344,19 @@ For the first release:
 -   Handle Windows (`CRLF`) and Unix (`LF`) line endings.
 -   Do not interpret comment lines specially unless explicitly decided
     later.
--   Do not recursively expand wildcard syntax contained inside an entry
-    in the first release. Entries are plain text values.
+-   Expand `__path/name__` references contained inside a chosen entry
+    (this supersedes the first-release rule that entries are plain text):
+    -   `__scene/people__` means `scene/people.txt` under the wildcard
+        root. The file does not need to be enabled in the table.
+    -   Only one line is chosen from the referring file. Each reference on
+        that line is replaced in place by one entry from its file; the
+        rest of the line is kept as written.
+    -   Referenced entries are always picked with the seed, even when
+        Random is off or the referring line was selected manually.
+    -   References inside picked entries are expanded too, with protection
+        against files that refer to each other in a loop.
+    -   A reference to a missing, empty or unreadable file is removed from
+        the prompt and reported as a warning; execution continues.
 
 If a file contains duplicate lines, keep them. This preserves the file
 as authored and means duplicates may have their natural weighting in

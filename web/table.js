@@ -212,9 +212,10 @@ function renderFileRow(fileNode, depth, state, actions, errorsByPath) {
   row.appendChild(checkbox);
 
   const name = document.createElement("span");
-  name.className = "sw-row-name" + (fileNode.status === "empty" ? " sw-empty-file" : "");
+  name.className = "sw-row-name" + (fileNode.status === "empty" ? " sw-empty-file" : "")
+    + (fileNode.hasReferences ? " sw-has-references" : "");
   name.textContent = fileNode.name;
-  name.title = relpath;
+  name.title = fileNode.hasReferences ? `${relpath} (refers to other files)` : relpath;
   row.appendChild(name);
 
   const entryBtn = document.createElement("button");

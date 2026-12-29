@@ -1,4 +1,4 @@
-from scanner import scan_wildcards
+from scanner import flatten_files, scan_wildcards
 
 
 def _find(tree, path):
@@ -147,3 +147,15 @@ def test_symlinked_dir_escaping_root_is_skipped(tmp_path):
     result = scan_wildcards(root)
     names = [n["name"] for n in result["tree"]]
     assert names == ["lighting.txt"]
+
+
+def test_has_references_flag(tmp_path):
+    (tmp_path / "refs.txt").write_text("plain\nin __scene/location__\n", encoding="utf-8")
+    (tmp_path / "plain.txt").write_text("snake_case\nfoo__bar\n", encoding="utf-8")
+    (tmp_path / "empty.txt").write_text("", encoding="utf-8")
+    files = flatten_files(scan_wildcards(tmp_path)["tree"])
+    assert {p: f["hasReferences"] for p, f in files.items()} == {
+        "refs.txt": True,
+        "plain.txt": False,
+        "empty.txt": False,
+    }

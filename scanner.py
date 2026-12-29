@@ -8,12 +8,14 @@ from pathlib import Path
 
 if __package__:
     from .entries import read_entries
+    from .expand import has_references
 else:
     # Imported as a bare module (e.g. under pytest, or by a ComfyUI loader
     # that doesn't treat this directory as a package) rather than as part
     # of a package -- fall back to a sibling import.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from entries import read_entries
+    from expand import has_references
 
 
 def scan_wildcards(root: Path) -> dict:
@@ -99,7 +101,7 @@ def _scan_dir(current: Path, root: Path, root_real: Path, errors: list[dict]) ->
 
 def _scan_file(path: Path, root: Path, errors: list[dict]) -> dict:
     relpath = _relpath(path, root)
-    base = {"type": "file", "name": path.name, "path": relpath}
+    base = {"type": "file", "name": path.name, "path": relpath, "hasReferences": False}
 
     try:
         mtime = path.stat().st_mtime
@@ -114,4 +116,10 @@ def _scan_file(path: Path, root: Path, errors: list[dict]) -> dict:
         return {**base, "entryCount": 0, "mtime": mtime, "status": "unreadable"}
 
     status = "ok" if lines else "empty"
-    return {**base, "entryCount": len(lines), "mtime": mtime, "status": status}
+    return {
+        **base,
+        "entryCount": len(lines),
+        "mtime": mtime,
+        "status": status,
+        "hasReferences": has_references(lines),
+    }

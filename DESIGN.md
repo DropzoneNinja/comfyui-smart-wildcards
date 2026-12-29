@@ -14,6 +14,7 @@ smart_wildcards/
   scanner.py               # recursive directory scan -> tree structure
   entries.py               # file -> parsed entry list, with mtime/size cache
   selection.py             # seeded deterministic random selection + selection-rule resolution
+  expand.py                # expansion of __path/name__ references inside entries
   prompt.py                # final prompt assembly from resolved per-file values
   state.py                 # persisted-state JSON schema, parsing/validation, reconciliation
   api_routes.py             # aiohttp route registration against PromptServer
@@ -45,10 +46,10 @@ tests/
   "tree": [
     {"type": "dir", "name": "people", "path": "people", "children": [
       {"type": "file", "path": "people/age.txt", "name": "age.txt",
-       "entryCount": 12, "mtime": 1732000000.0, "status": "ok"}
+       "entryCount": 12, "mtime": 1732000000.0, "status": "ok", "hasReferences": false}
     ]},
     {"type": "file", "path": "lighting.txt", "name": "lighting.txt",
-     "entryCount": 0, "mtime": 1732000000.0, "status": "empty"}
+     "entryCount": 0, "mtime": 1732000000.0, "status": "empty", "hasReferences": false}
   ],
   "errors": [{"path": "clothing/colour.txt", "message": "permission denied"}]
 }
@@ -56,6 +57,7 @@ tests/
 
 - `tree` is alphabetical, case-insensitive at every level — this is raw discovery order. Custom order is applied client-side (§2.3).
 - `status` per file: `ok | empty | unreadable`. A directory never has `status`.
+- `hasReferences` is true if any entry contains a `__path/name__` reference (§6.1), whether or not its target exists; the table shows those filenames in light blue.
 - Empty directories (no files, recursively) are omitted, per PROJECT.md §4.4.
 - Hidden/dotfiles and dotdirs are skipped during the walk. Symlinks are only followed if `os.path.realpath(candidate)` stays under `os.path.realpath(root)`; anything else is skipped silently (not reported as an error — it's out of scope, not a user-facing fault).
 
@@ -167,6 +169,15 @@ resolve(file_state, random_enabled, entries, seed, relpath) -> str | None:
     if random_enabled: return pick_random_entry(seed, relpath, entries)
     return entries[0]
 ```
+
+### 6.1 References inside entries (`expand.py`)
+
+After §6 resolves a table file's entry, each `__path/name__` in it is replaced in place by an entry of `path/name.txt` (rules in PROJECT.md §6).
+
+- **Lookup** goes through the scan result, never a path built from the reference, so a reference cannot leave the wildcard root. Matching is exact, including case.
+- **Seeding** uses `pick_random_entry` with a key describing where the reference occurs (referring file, then position and path at each level). Two references to one file therefore pick independently, and one table file's picks never depend on another's.
+- **Loops**: a reference to any file already in the current chain is removed with a warning. Depth (50) and total references per table file (1000) are also capped.
+- **Removed references** take their surplus comma/space with them (`a, __gone__, b` → `a, b`). Lines with nothing removed are not altered.
 
 ## 7. Prompt assembly (`prompt.py`)
 

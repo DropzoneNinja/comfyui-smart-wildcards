@@ -43,6 +43,23 @@ The node also exposes a standard **seed** input. Random selection is resolved fr
 
 Connect the node's `prompt` output (a `STRING`) to any normal text/prompt input downstream.
 
+### Files that refer to other files
+
+A line can refer to other wildcard files by wrapping their path (relative to the wildcard root, without `.txt`) in double underscores:
+
+```
+__scene/people__ __scene/location__
+photo of __scene/people__ in __scene/location__, golden hour
+```
+
+One line is chosen from this file as usual. Each reference on that line is then replaced by one entry from `scene/people.txt`, `scene/location.txt` and so on, keeping the line's other text, spaces and punctuation.
+
+- Files containing references are listed in light blue in the table.
+- Referenced entries are always picked using the seed, even with Random off or when you selected the line yourself.
+- Referenced files don't need to be enabled in the table. Enabling one also adds it to the prompt separately.
+- Picked entries can contain references of their own. References that loop back to a file already being expanded are removed.
+- A reference to a missing, empty or unreadable file is removed, and the node's status text says which one. Names are case-sensitive.
+
 ## How state is stored in the workflow
 
 Everything except the `seed` widget is stored as JSON in a second widget, `wildcards_state`, which the frontend hides but which still serializes with the workflow like any other widget value:
