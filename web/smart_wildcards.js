@@ -6,6 +6,17 @@ import { flattenFileNodes, recomputeMissing, reconcileState } from "./state_sync
 
 const NODE_CLASS = "SmartWildcards";
 
+// The run count lives in node.properties, not wildcards_state: it saves with
+// the workflow but isn't an execution input, so changing it can't affect the
+// prompt or ComfyUI's caching.
+const RUNS_PROPERTY = "smartWildcardsRuns";
+const MAX_RUNS = 999;
+
+function clampRuns(value) {
+  const runs = Math.floor(Number(value));
+  return Number.isFinite(runs) ? Math.min(MAX_RUNS, Math.max(1, runs)) : 1;
+}
+
 const cssUrl = new URL("./style.css", import.meta.url).href;
 if (!document.querySelector(`link[href="${cssUrl}"]`)) {
   const link = document.createElement("link");
@@ -84,6 +95,7 @@ app.registerExtension({
         const widget = findStateWidget(this);
         ctx.pendingRestoreRaw = widget ? loadStateFromWidgetValue(widget.value) : null;
         ctx.tryReconcile();
+        ctx.showRuns();
       }
       return result;
     };
@@ -146,6 +158,34 @@ function initSmartWildcardsNode(node) {
   refreshBtn.textContent = "⟳";
   refreshBtn.title = "Refresh file list";
   header.appendChild(refreshBtn);
+
+  const runBtn = document.createElement("button");
+  runBtn.className = "sw-btn";
+  runBtn.textContent = "▶ Run ×";
+  runBtn.title = "Queue the whole workflow this many times, building a new prompt for each run";
+  header.appendChild(runBtn);
+
+  const runsInput = document.createElement("input");
+  runsInput.className = "sw-runs-input";
+  runsInput.type = "number";
+  runsInput.min = "1";
+  runsInput.max = String(MAX_RUNS);
+  runsInput.step = "1";
+  runsInput.title = "Number of times to run the whole workflow";
+  header.appendChild(runsInput);
+
+  ctx.showRuns = () => {
+    runsInput.value = String(clampRuns(node.properties?.[RUNS_PROPERTY]));
+  };
+  ctx.showRuns();
+
+  function commitRuns() {
+    const runs = clampRuns(runsInput.value);
+    node.properties = node.properties || {};
+    node.properties[RUNS_PROPERTY] = runs;
+    runsInput.value = String(runs);
+    return runs;
+  }
 
   const spacer = document.createElement("span");
   spacer.className = "sw-header-spacer";
@@ -309,6 +349,34 @@ function initSmartWildcardsNode(node) {
     state.randomEnabled = !state.randomEnabled;
     randomBtn.classList.toggle("sw-active", state.randomEnabled);
     persist();
+  };
+
+  runsInput.onchange = commitRuns;
+
+  runBtn.onclick = async () => {
+    const runs = commitRuns();
+    persist();
+
+    // ComfyUI applies "control after generate" between queued runs; that is
+    // what gives each run a new seed, and so a new prompt.
+    const seedControl = (node.widgets || []).find((w) => w.name === "control_after_generate");
+    const seedFixed = runs > 1 && seedControl?.value === "fixed";
+
+    runBtn.disabled = true;
+    try {
+      const queued = await app.queuePrompt(0, runs);
+      if (queued === false) {
+        showNotice("ComfyUI could not queue the workflow; see its error message");
+      } else if (seedFixed) {
+        showNotice('Every run will use the same prompt: set "control after generate" to randomize for a new one each time');
+      } else {
+        showNotice(`Queued ${runs} run${runs === 1 ? "" : "s"} of the workflow`);
+      }
+    } catch (err) {
+      showNotice(String(err.message || err));
+    } finally {
+      runBtn.disabled = false;
+    }
   };
 
   refreshBtn.onclick = () => loadFiles({ refresh: true });

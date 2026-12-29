@@ -35,6 +35,21 @@
   background: var(--comfy-menu-hover-bg, #454545);
 }
 
+.sw-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sw-runs-input {
+  background: var(--comfy-input-bg, #111);
+  color: inherit;
+  border: 1px solid var(--border-color, #555);
+  border-radius: 3px;
+  padding: 2px 4px;
+  font-size: 11px;
+  width: 44px;
+}
+
 .sw-btn.sw-active {
   background: #4a7cff;
   border-color: #6a94ff;
@@ -86,6 +101,14 @@
   user-select: none;
   font-weight: bold;
   color: var(--descrip-text, #bbb);
+}
+
+.sw-section-count {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: normal;
+  color: #8fb0ff;
+  white-space: nowrap;
 }
 
 .sw-section-caret {

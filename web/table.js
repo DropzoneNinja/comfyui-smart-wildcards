@@ -151,6 +151,23 @@ function renderDirContents(container, dirPath, depth, children, state, actions, 
   }
 }
 
+function countEnabled(children, state) {
+  return children.reduce((total, child) => {
+    if (child.type === "dir") return total + countEnabled(child.children, state);
+    return total + (state.files[child.path]?.enabled ? 1 : 0);
+  }, 0);
+}
+
+// Refresh the counts of every section containing `row` without a full
+// re-render, which would lose the table's scroll position.
+function updateSectionCounts(row) {
+  let section = row.closest(".sw-section");
+  while (section) {
+    section.updateSelectedCount?.();
+    section = section.parentElement?.closest(".sw-section");
+  }
+}
+
 function renderSection(dirNode, depth, state, actions, errorsByPath) {
   const wrapper = document.createElement("div");
   wrapper.className = "sw-section";
@@ -169,6 +186,15 @@ function renderSection(dirNode, depth, state, actions, errorsByPath) {
   const label = document.createElement("span");
   label.textContent = basename(dirNode.path);
   header.appendChild(label);
+
+  const count = document.createElement("span");
+  count.className = "sw-section-count";
+  header.appendChild(count);
+  wrapper.updateSelectedCount = () => {
+    const selected = countEnabled(dirNode.children, state);
+    count.textContent = selected ? `${selected} selected` : "";
+  };
+  wrapper.updateSelectedCount();
 
   header.onclick = () => {
     state.collapsed[dirNode.path] = !collapsed;
@@ -207,6 +233,7 @@ function renderFileRow(fileNode, depth, state, actions, errorsByPath) {
   checkbox.checked = fstate.enabled;
   checkbox.onchange = () => {
     fstate.enabled = checkbox.checked;
+    updateSectionCounts(row);
     actions.onStateChanged({ rerender: false });
   };
   row.appendChild(checkbox);
