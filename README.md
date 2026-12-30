@@ -30,7 +30,7 @@ Same as above, minus the container step — just make sure `/basedir/wildcards` 
 Add the **Smart Wildcards** node (category `utils/wildcards`). Its table lists every `.txt` file found under the wildcard root:
 
 - **Enabled checkbox** — whether this file contributes to the output prompt.
-- **Section title** — shows how many files inside it (including subfolders) are enabled, whether it's collapsed or not.
+- **Section title** — shows how many files inside it (including subfolders) are enabled, whether it's collapsed or not. Its **Check all / Clear all** button enables every file in the section (including subfolders), or disables them all once every one is enabled.
 - **Drag handle** — reorder files within their section; this order becomes the prompt's word order. Section order itself (and a new file's initial position) is always alphabetical; only the order *within* a section is user-defined.
 - **Selected-entry button** — opens a popover listing the file's non-empty lines in order, with a search box for long files and an "Automatic / Default" option pinned at the top. Automatic means: use the first entry when Random is off, or a seeded random entry when Random is on.
 - **Status** — entry count, `empty`, or `error` (with the reason in a tooltip) for a file ComfyUI couldn't read.
@@ -38,6 +38,7 @@ Add the **Smart Wildcards** node (category `utils/wildcards`). Its table lists e
 Header controls:
 - **+ Add File** — creates a new root-level `.txt` file (appends `.txt` if you didn't type it; rejects anything that isn't a plain filename). It appears in the table disabled, ready for you to populate externally in a text editor.
 - **Random** — global toggle. A file left on Automatic is randomly selected when this is on; a file with a specific entry chosen is never affected by it.
+- **Clear all** — disables every file in the node, including missing ones. Selected entries, order and Random are kept.
 - **▶ Run ×** *N* — queues the whole workflow N times (1–999), building a new prompt for each run. This differs from a batch size, which makes several images from one prompt. Leave **control after generate** on `randomize` (or increment/decrement); with `fixed`, every run gets the same prompt. N is saved with the workflow.
 - **⟳ Refresh** — re-scans the wildcard root without discarding your current enabled/order/selection state. Use after editing files outside ComfyUI, or after adding/removing files directly on disk.
 

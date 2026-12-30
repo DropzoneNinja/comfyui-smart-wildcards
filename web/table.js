@@ -158,6 +158,28 @@ function countEnabled(children, state) {
   }, 0);
 }
 
+function listFilePaths(children) {
+  return children.flatMap((child) => (child.type === "dir" ? listFilePaths(child.children) : [child.path]));
+}
+
+/** Enable/disable the given files, leaving their entry selections alone. */
+export function setFilesEnabled(state, relpaths, enabled) {
+  for (const relpath of relpaths) ensureFileState(state, relpath).enabled = enabled;
+}
+
+/**
+ * Bring every checkbox and section header in `container` in line with
+ * `state`, without a full re-render, which would lose the scroll position.
+ */
+export function syncEnabled(container, state) {
+  for (const row of container.querySelectorAll(".sw-row")) {
+    row.querySelector('input[type="checkbox"]').checked = !!state.files[row.dataset.relpath]?.enabled;
+  }
+  for (const section of container.querySelectorAll(".sw-section")) {
+    section.updateSelectedCount?.();
+  }
+}
+
 // Refresh the counts of every section containing `row` without a full
 // re-render, which would lose the table's scroll position.
 function updateSectionCounts(row) {
@@ -190,9 +212,27 @@ function renderSection(dirNode, depth, state, actions, errorsByPath) {
   const count = document.createElement("span");
   count.className = "sw-section-count";
   header.appendChild(count);
+
+  // Covers nested folders too, matching what the count includes.
+  const filePaths = listFilePaths(dirNode.children);
+  const toggleBtn = document.createElement("button");
+  toggleBtn.className = "sw-btn sw-section-toggle";
+  toggleBtn.hidden = filePaths.length === 0;
+  header.appendChild(toggleBtn);
+
+  const allEnabled = () => countEnabled(dirNode.children, state) === filePaths.length;
+  toggleBtn.onclick = (e) => {
+    e.stopPropagation(); // don't also collapse/expand the section
+    setFilesEnabled(state, filePaths, !allEnabled());
+    syncEnabled(wrapper.closest(".sw-body"), state);
+    actions.onStateChanged({ rerender: false });
+  };
+
   wrapper.updateSelectedCount = () => {
     const selected = countEnabled(dirNode.children, state);
     count.textContent = selected ? `${selected} selected` : "";
+    toggleBtn.textContent = allEnabled() ? "Clear all" : "Check all";
+    toggleBtn.title = `${allEnabled() ? "Disable" : "Enable"} every file in this section, including subfolders`;
   };
   wrapper.updateSelectedCount();
 

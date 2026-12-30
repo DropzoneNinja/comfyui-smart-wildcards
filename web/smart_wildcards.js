@@ -1,6 +1,6 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
-import { renderTable } from "./table.js";
+import { renderTable, setFilesEnabled, syncEnabled } from "./table.js";
 import { closeEntryPicker, getEntries } from "./entry_picker.js";
 import { flattenFileNodes, recomputeMissing, reconcileState } from "./state_sync.js";
 
@@ -152,6 +152,12 @@ function initSmartWildcardsNode(node) {
   randomBtn.title = "When on, Automatic files are randomly selected at execution time";
   randomBtn.classList.toggle("sw-active", state.randomEnabled);
   header.appendChild(randomBtn);
+
+  const clearBtn = document.createElement("button");
+  clearBtn.className = "sw-btn";
+  clearBtn.textContent = "Clear all";
+  clearBtn.title = "Disable every file (selected entries and order are kept)";
+  header.appendChild(clearBtn);
 
   const refreshBtn = document.createElement("button");
   refreshBtn.className = "sw-btn";
@@ -348,6 +354,15 @@ function initSmartWildcardsNode(node) {
   randomBtn.onclick = () => {
     state.randomEnabled = !state.randomEnabled;
     randomBtn.classList.toggle("sw-active", state.randomEnabled);
+    persist();
+  };
+
+  clearBtn.onclick = () => {
+    // Before the first load there is no restored state to clear, and
+    // persisting now would overwrite the saved one.
+    if (!ctx.reconciled) return;
+    setFilesEnabled(state, Object.keys(state.files), false);
+    syncEnabled(body, state);
     persist();
   };
 

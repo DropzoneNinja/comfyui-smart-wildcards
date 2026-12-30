@@ -146,6 +146,7 @@ Implemented in [web/entry_picker.js](web/entry_picker.js).
 ## Post-v1 additions
 
 - [x] `__path/name__` references inside entries (PROJECT.md §6, DESIGN.md §6.1), unit-tested in `tests/test_expand.py`; not yet run in a live ComfyUI
+- [x] Node-wide **Clear all** button and per-section **Check all / Clear all** toggle; not yet run in a live ComfyUI
 
 ## Stretch / explicitly deferred (not required for v1)
 

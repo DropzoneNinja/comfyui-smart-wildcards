@@ -111,6 +111,13 @@
   white-space: nowrap;
 }
 
+.sw-section-toggle {
+  flex: none;
+  min-width: 58px;
+  padding: 0 6px;
+  font-size: 10px;
+}
+
 .sw-section-caret {
   width: 10px;
   display: inline-block;
